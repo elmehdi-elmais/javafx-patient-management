@@ -10,4 +10,5 @@ public interface PatientService {
     public Patient findById(int id);
     public List<Patient> findAll();
     public void delete(Patient patient);
+    public void update(Patient patient);
 }

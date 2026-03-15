@@ -30,4 +30,9 @@ public class PatientServiceImpl implements PatientService {
     public void delete(Patient patient) {
         this.patientDAO.delete(patient);
     }
+
+    @Override
+    public void update(Patient patient) {
+        this.patientDAO.update(patient);
+    }
 }

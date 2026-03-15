@@ -42,7 +42,8 @@
                 <TextField fx:id="prenomField" GridPane.columnIndex="1" GridPane.rowIndex="1" />
 
                 <Button mnemonicParsing="false" onAction="#handleAdd" prefHeight="24.0" prefWidth="144.0" text="Enregistrer" GridPane.columnIndex="1" GridPane.rowIndex="5" />
-                <Button mnemonicParsing="false" onAction="#handleDelete" prefHeight="24.0" prefWidth="144.0" text="Supprimer" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+                <Button mnemonicParsing="false" onAction="#handleUpdate" prefHeight="24.0" prefWidth="144.0" text="Modifier" GridPane.columnIndex="2" GridPane.rowIndex="5" />
+                <Button mnemonicParsing="false" onAction="#handleDelete" prefHeight="24.0" prefWidth="144.0" text="Supprimer" GridPane.columnIndex="3" GridPane.rowIndex="5" />
 
                 <GridPane GridPane.rowIndex="5">
                     <columnConstraints>
@@ -55,7 +56,7 @@
                         <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                     </rowConstraints>
                     <children>
-                        <Button  onAction="#handleDelete" mnemonicParsing="false" prefHeight="24.0" prefWidth="143.0" text="Annuler" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                        <Button  onAction="#handleAnnuler" mnemonicParsing="false" prefHeight="24.0" prefWidth="143.0" text="Annuler" GridPane.columnIndex="1" GridPane.rowIndex="1" />
                     </children>
                 </GridPane>
                 <DatePicker fx:id="dateNaissanceField" prefHeight="24.0" prefWidth="302.0" GridPane.columnIndex="1" GridPane.rowIndex="2" />

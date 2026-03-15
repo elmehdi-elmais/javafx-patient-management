@@ -90,9 +90,29 @@ public class PatientDAOImpl implements PatientDAO{
         return patientList;
     }
 
+
     @Override
     public Patient update(Patient patient) {
-        return null;
+
+        String sql = "UPDATE patient SET nom=?, prenom=?, telephone=?, sexe=?, date_naissance=? WHERE id=?";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, patient.getNom());
+            ps.setString(2, patient.getPrenom());
+            ps.setString(3, patient.getTelephone());
+            ps.setString(4, patient.getSexe());
+            ps.setDate(5, Date.valueOf(patient.getDateNaissance()));
+            ps.setLong(6, patient.getId());
+
+            ps.executeUpdate();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return patient;
     }
 
     @Override

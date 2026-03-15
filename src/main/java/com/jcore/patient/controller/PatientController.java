@@ -4,134 +4,215 @@ import com.jcore.patient.dao.PatientDAOImpl;
 import com.jcore.patient.entity.Patient;
 import com.jcore.patient.service.PatientService;
 import com.jcore.patient.service.PatientServiceImpl;
-import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 
 import java.time.LocalDate;
-import java.util.Date;
+import java.util.Optional;
 
 public class PatientController {
-    @FXML
-    private TextField nomField;
-    @FXML
-    private TextField prenomField;
-    @FXML
-    private ComboBox sexeField;
-    @FXML
-    private DatePicker dateNaissanceField;
 
-    @FXML
-    private TextField telephoneField;
+    @FXML private TextField nomField;
+    @FXML private TextField prenomField;
+    @FXML private TextField telephoneField;
+    @FXML private ComboBox<String> sexeField;
+    @FXML private DatePicker dateNaissanceField;
 
-    @FXML
-    private TableView<Patient> table;
+    @FXML private TableView<Patient> table;
+    @FXML private TableColumn<Patient, String> idCol;
+    @FXML private TableColumn<Patient, String> nomPrenomCol;
+    @FXML private TableColumn<Patient, String> telephoneCol;
+    @FXML private TableColumn<Patient, String> dateNaissanceCol;
+    @FXML private TableColumn<Patient, String> sexeCol;
 
-    @FXML
-    private TableColumn<Patient, String> idCol;
-    @FXML
-    private TableColumn<Patient, String> nomPrenomCol;
-    @FXML
-    private TableColumn<Patient, String> telephoneCol;
-    @FXML
-    private TableColumn<Patient, String> dateNaissanceCol;
-    @FXML
-    private TableColumn<Patient, String> sexeCol;
+    private final PatientService patientService;
 
-
-    private SimpleStringProperty name;
-
-    PatientService patientService;
-
-    public PatientController( ) {
-        this.patientService =  new PatientServiceImpl(new PatientDAOImpl());
+    public PatientController() {
+        patientService = new PatientServiceImpl(new PatientDAOImpl());
     }
-
-
 
     @FXML
     public void initialize() {
-        System.out.println("intialize");
+
         sexeField.getItems().addAll("Homme", "Femme");
+
+        initTable();
+
+        table.getSelectionModel().selectedItemProperty().addListener(
+                (obs, oldVal, patient) -> fillFields(patient)
+        );
+
         refresh();
     }
 
-    @FXML
-    protected void handleDelete(ActionEvent event) {
-        Patient PatientSelected = table.getSelectionModel().getSelectedItem();
+    // ================= TABLE =================
 
-        System.out.println(PatientSelected);
-        if (PatientSelected != null) {
-            table.getItems().remove(PatientSelected);
-            patientService.delete(PatientSelected);
-        }
+    private void initTable() {
+
+        idCol.setCellValueFactory(data ->
+                new SimpleStringProperty(String.valueOf(data.getValue().getId()))
+        );
+
+        nomPrenomCol.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getPrenom() + " " + data.getValue().getNom())
+        );
+
+        telephoneCol.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getTelephone())
+        );
+
+        dateNaissanceCol.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getDateNaissance().toString())
+        );
+
+        sexeCol.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getSexe())
+        );
     }
 
-    @FXML
-    protected void handleAnnuler(ActionEvent event) {
-        clearFields();
+    private void refresh() {
+        table.setItems(FXCollections.observableArrayList(patientService.findAll()));
     }
+
+    // ================= CRUD =================
+
     @FXML
-    protected void handleAdd(ActionEvent event) {
+    private void handleAdd() {
 
-        String nom = nomField.getText().toString();
-        String prenom = prenomField.getText().toString();
-        String telephone = telephoneField.getText().toString();
-        String sexe = sexeField.getSelectionModel().getSelectedItem().toString();
-        LocalDate dateNaissance = dateNaissanceField.getValue();
+        if (!validateFields()) return;
 
-        System.out.println(sexe);
-        Patient patient = new Patient();
-        patient.setNom(nom);
-        patient.setPrenom(prenom);
-        patient.setDateNaissance(dateNaissance);
-        patient.setSexe(sexe);
-        patient.setTelephone(telephone);
+        Patient patient = buildPatientFromFields();
+
         patientService.create(patient);
 
-        System.out.println("Bouton cliqué !");
-        System.out.println("Nom: " + nom);
         clearFields();
         refresh();
     }
 
-    public void refresh(){
-        System.out.println("refresh");
-        nomPrenomCol.setCellValueFactory(cellData ->
-                new SimpleStringProperty(cellData.getValue().getPrenom()+ " "+ cellData.getValue().getNom() )
-                );
-        idCol.setCellValueFactory(cellData ->
-                new SimpleStringProperty(cellData.getValue().getId()+"")
-        );
-        telephoneCol.setCellValueFactory(cellData ->
-                new SimpleStringProperty(cellData.getValue().getTelephone())
-        );
-        dateNaissanceCol.setCellValueFactory(cellData ->
-                new SimpleStringProperty(cellData.getValue().getDateNaissance().toString())
-        );
-        sexeCol.setCellValueFactory(cellData ->
-                new SimpleStringProperty(cellData.getValue().getSexe())
-        );
+    @FXML
+    private void handleUpdate() {
 
-        ObservableList<Patient> observableList = FXCollections.observableArrayList(
-         );
-        for(Patient patient : patientService.findAll()){
+        Patient selected = table.getSelectionModel().getSelectedItem();
 
-            observableList.add(patient);
+        if (selected == null) {
+            showWarning("Veuillez sélectionner un patient.");
+            return;
         }
-        table.setItems(observableList);
 
+        if (!validateFields()) return;
+
+        updatePatientFromFields(selected);
+
+        patientService.update(selected);
+
+        refresh();
     }
 
-    private void clearFields(){
+    @FXML
+    private void handleDelete() {
+
+        Patient selected = table.getSelectionModel().getSelectedItem();
+
+        if (selected == null) {
+            showWarning("Veuillez sélectionner un patient.");
+            return;
+        }
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Confirmation");
+        alert.setHeaderText("Supprimer patient ?");
+        alert.setContentText("Voulez-vous vraiment supprimer ce patient ?");
+
+        Optional<ButtonType> result = alert.showAndWait();
+
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            patientService.delete(selected);
+            refresh();
+        }
+    }
+
+    @FXML
+    private void handleAnnuler() {
+        clearFields();
+    }
+
+    // ================= HELPERS =================
+
+    private void fillFields(Patient patient) {
+
+        if (patient == null) return;
+
+        nomField.setText(patient.getNom());
+        prenomField.setText(patient.getPrenom());
+        telephoneField.setText(patient.getTelephone());
+        sexeField.setValue(patient.getSexe());
+        dateNaissanceField.setValue(patient.getDateNaissance());
+    }
+
+    private Patient buildPatientFromFields() {
+
+        Patient patient = new Patient();
+
+        patient.setNom(nomField.getText());
+        patient.setPrenom(prenomField.getText());
+        patient.setTelephone(telephoneField.getText());
+        patient.setSexe(sexeField.getValue());
+        patient.setDateNaissance(dateNaissanceField.getValue());
+
+        return patient;
+    }
+
+    private void updatePatientFromFields(Patient patient) {
+
+        patient.setNom(nomField.getText());
+        patient.setPrenom(prenomField.getText());
+        patient.setTelephone(telephoneField.getText());
+        patient.setSexe(sexeField.getValue());
+        patient.setDateNaissance(dateNaissanceField.getValue());
+    }
+
+    private boolean validateFields() {
+
+        if (
+                nomField.getText().trim().isEmpty() ||
+                        prenomField.getText().trim().isEmpty() ||
+                        telephoneField.getText().trim().isEmpty() ||
+                        sexeField.getValue() == null ||
+                        dateNaissanceField.getValue() == null
+        ) {
+            showError("Veuillez remplir tous les champs.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private void clearFields() {
+
         nomField.clear();
         prenomField.clear();
         telephoneField.clear();
         sexeField.getSelectionModel().clearSelection();
         dateNaissanceField.setValue(null);
+    }
+
+    private void showError(String message) {
+
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Erreur");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    private void showWarning(String message) {
+
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle("Attention");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 }
